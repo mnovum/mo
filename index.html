@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>m.o. daily</title>
+<meta name="claude:search" content="m.o. daily, a once-a-day memory puzzle for alphabetical orientation-model courses in Rome, Greece and Mathematics. Players find which letter holds a fact, type the fact at a letter, or name and reorder a four-line poem. Black screen, white cards, red and blue, Courier type, a shareable result grid like Wordle.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="m.o.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&display=swap">
+<style>
+:root{color-scheme:dark;--bk:#000;--wh:#fff;--red:#FF2B2B;--blue:#00CAFF;--dim:#9C9C9C;--line:#2E2E2E;
+  --font:"Courier New","Courier Prime",Courier,ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bk);color:var(--wh)}
+body{font:700 16px/1.45 var(--font);padding:env(safe-area-inset-top) 14px calc(env(safe-area-inset-bottom) + 24px);min-height:100vh;overflow-x:clip}
+button,input,textarea{font:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+main{max-width:480px;margin:0 auto;padding-top:14px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;gap:10px;min-height:44px}
+.tile{width:40px;height:40px;border-radius:9px;flex:none;display:grid;place-items:center;font-size:13px;color:#fff;letter-spacing:-.5px;
+  background:linear-gradient(155deg,#3a3a3a 0%,#111 38%,#000 100%);box-shadow:inset 1px 1px 0 #6a6a6a,inset -1px -1px 0 #000,0 0 0 1px #333}
+header h1{font-size:19px;margin:0;flex:1;line-height:1.15}
+header h1 span{color:var(--dim);font-size:13.5px;display:block}
+.link{background:none;border:2px solid var(--wh);color:var(--wh);border-radius:999px;padding:8px 14px;font-size:14px;min-height:40px}
+.card{background:var(--wh);color:#000;border-radius:16px;padding:22px 18px}
+.card h2{font-size:24px;line-height:1.1;margin:0 0 10px}
+.card p{margin:0 0 12px}
+.dim{color:#555;font-size:14px}
+.go{display:grid;place-items:center;margin:16px auto 6px;width:150px;height:150px;border-radius:50%;border:0;background:var(--blue);color:#000;font-size:22px}
+.pill{display:block;width:100%;text-align:left;border:2px solid #000;border-radius:999px;background:#fff;color:#000;padding:12px 18px;font-size:16px;min-height:48px;margin-top:10px}
+.pill[aria-pressed=true]{background:#000;color:#fff}
+.pill .sub{display:block;font-size:13px;opacity:.65}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.label{font-size:13px;color:#555;margin:26px 0 0}
+.btn{border:0;border-radius:999px;background:var(--blue);color:#000;padding:12px 22px;font-size:16px;min-height:48px}
+.btn.ghost{background:#fff;border:2px solid #000}
+.btn.red{background:var(--red);color:#fff}
+.textlink{background:none;border:0;color:#000;text-decoration:underline;padding:10px 0;font-size:15px}
+.note{border-left:5px solid var(--blue);background:#EAF9FF;padding:12px 14px;margin:14px 0 0;border-radius:4px}
+.note.up{border-color:var(--red);background:#FFECEC}
+.foot{font-size:13px;color:var(--dim);text-align:center}
+.foot a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+
+<style>
+.bar{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--dim)}
+.dots{display:flex;gap:5px;flex:1;flex-wrap:wrap}
+.dots i{width:12px;height:12px;border-radius:3px;background:var(--line)}
+.dots i.ok{background:var(--blue)}.dots i.no{background:var(--red)}.dots i.now{background:var(--wh)}
+.timer{font-variant-numeric:tabular-nums;color:var(--wh)}
+.q{text-align:center}
+.badge{width:80px;height:80px;margin:0 auto 12px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:38px}
+.badge.ok{background:var(--blue);color:#000}
+.kind{font-size:13px;color:#555;margin-bottom:4px}
+.prompt{font-size:20px;line-height:1.25;margin:0 0 8px}
+.fact{font-size:20px;line-height:1.3;color:var(--red);margin:4px 0 8px}
+.keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.keys button{aspect-ratio:1;border-radius:50%;border:2px solid #000;background:#fff;color:#000;font-size:17px;padding:0}
+.keys button.ok{background:var(--blue);border-color:var(--blue)}
+.keys button.no{background:var(--red);border-color:var(--red);color:#fff}
+.keys button:disabled{cursor:default}
+.ans{display:block;width:100%;font-size:18px;color:#000;background:#fff;padding:12px 16px;border:2px solid #000;border-radius:999px;text-align:center;margin:8px 0 4px}
+.ans.ok{border-color:var(--blue);background:#EAF9FF}.ans.no{border-color:var(--red);background:#FFECEC}
+.help{font-size:13px;color:#555;margin:2px 0 10px}
+.verdict{font-size:15px;margin:10px 0 4px}
+.verdict b{color:var(--red)}.verdict.ok b{color:#0090b8}
+.lines{text-align:left;margin:6px 0}
+.ln{display:block;width:100%;text-align:left;border:2px solid #000;border-radius:12px;background:#fff;color:#000;padding:10px 14px;font-size:15.5px;line-height:1.3;margin-top:8px;min-height:48px}
+.ln:disabled{opacity:.25;cursor:default}
+.slot{border:2px dashed #999;color:#999;background:#fafafa}
+.slot.filled{border-style:solid;border-color:#000;color:#000;background:#fff}
+.slot.ok{border-color:var(--blue);background:#EAF9FF}.slot.no{border-color:var(--red);background:#FFECEC}
+.slot .n{color:var(--red);margin-right:6px}
+.score{font-size:52px;line-height:1;margin:4px 0 10px}
+.grid{font-size:22px;letter-spacing:2px;margin:4px 0 10px;line-height:1.3;white-space:pre-line;word-break:break-all}
+.stats{display:flex;gap:22px;margin:6px 0 14px;flex-wrap:wrap}
+.stats b{display:block;font-size:24px}
+.stats span{font-size:13px;color:#555}
+.toast{font-size:14px;min-height:20px;margin-top:8px}
+.az{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:12px 0}
+.az button{aspect-ratio:1;border-radius:12px;border:3px solid #ddd;background:#fff;color:#000;font-size:20px;padding:0}
+.az button.miss{border-color:var(--red)}.az button.got{border-color:var(--blue)}.az button[aria-pressed=true]{background:#000;color:#fff}
+.study dt{font-size:12.5px;color:#555;margin-top:10px}
+.study dd{margin:0;font-size:16px}
+.study .poem{margin-top:12px;padding-left:12px;border-left:4px solid var(--red);font-size:15px}
+textarea.code{width:100%;height:90px;border:2px solid #000;border-radius:10px;padding:10px;font-size:12px;resize:vertical}
+</style>
+
+<script src="courses.js"></script>
+<script>
+{
+/* ================= settings you may change ================= */
+const CONFIG = {
+  epoch: "2026-12-14",                      // a Monday: puzzle #1. Weeks run Monday to Sunday.
+  zone: "Pacific/Honolulu",                 // the puzzle changes at midnight Hawaii time (HST), for everyone
+  url: "https://mnovum.github.io/records/daily/",   // the link in every shared result
+  news: { text: "See all the orientation models", url: "https://www.mnovum.org/orientation-models" },  // the line under each result
+  board: "",                                // leaderboard address (Apps Script). Empty = no board button
+  analytics: ""                             // Cloudflare Web Analytics token. Empty = nothing measured
+};
+const LEVELS = {
+  1: { name: "Where it lives", sub: "see a fact, tap its letter", parts: ["primary", "secondary", "date", "relevance", "gist"] },
+  2: { name: "What it is", sub: "see a letter, type the fact", parts: ["index", "primary", "secondary", "date"] },
+  3: { name: "Poems", sub: "name the poem's letter, then put its lines in order" }
+};
+const UP_AFTER = 3, UP_SCORE = 0.8;     // offer the next level after 3 playing days in a row at 80% or better
+/* ============================================================= */
+
+const COURSES = (window.DAILY_COURSES || []).filter(c => c.rows && c.rows.length === 26);
+const L26 = "abcdefghijklmnopqrstuvwxyz".split("");
+const KEY = "mo-daily-v1";
+const ASK = { index: "index word", primary: "primary figure", secondary: "secondary figure", date: "date", relevance: "relevance", gist: "gist" };
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const U = s => s.toUpperCase();
+
+/* ---------- saved on this phone only ---------- */
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+store.results = store.results || {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+const course = () => COURSES.find(c => c.id === store.course);
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}   // ask the phone not to clear it
+
+/* ---------- the day: the same for everyone, changing at midnight HST ---------- */
+const dayString = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: CONFIG.zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+const utc = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+function dayNumber() {
+  const h = location.hash.match(/^#day-(\d+)$/);            // #day-6 previews puzzle 6 (testing)
+  if (h) return Math.max(1, Number(h[1]));
+  return Math.max(1, Math.round((utc(dayString()) - utc(CONFIG.epoch)) / 864e5) + 1);
+}
+const weekday = n => (n - 1) % 7;                          // 0 Monday … 6 Sunday
+function msToMidnight() {
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: CONFIG.zone, hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" }).formatToParts(new Date());
+  const v = k => Number(p.find(x => x.type === k).value);
+  return ((24 - v("hour")) * 3600 - v("minute") * 60 - v("second")) * 1000;
+}
+const untilText = ms => { const m = Math.max(1, Math.round(ms / 60000)); return Math.floor(m / 60) + "h " + (m % 60) + "m"; };
+
+/* ---------- seeded randomness: same seed, same puzzle on every phone ---------- */
+function rng(seed) {
+  let h = 1779033703 ^ seed.length;
+  for (let i = 0; i < seed.length; i++) { h = Math.imul(h ^ seed.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  let a = h >>> 0;
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const shuffle = (arr, r) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- the week: Mon-Fri new letters (5,5,5,5,6) plus review, Saturday all 26 mixed, Sunday study ---------- */
+const SIZES = [5, 5, 5, 5, 6];
+function dayPlan(n) {
+  const wk = Math.floor((n - 1) / 7), wd = weekday(n), perm = shuffle(L26, rng("week|" + wk));
+  if (wd === 6) return { wd, fresh: [], review: [] };
+  if (wd === 5) return { wd, fresh: shuffle(L26, rng("sat|" + wk)).slice(0, 10).sort(), review: [] };
+  const start = SIZES.slice(0, wd).reduce((a, b) => a + b, 0);
+  const fresh = perm.slice(start, start + SIZES[wd]).sort();
+  const review = wd ? shuffle(perm.slice(0, start), rng("rev|" + n)).slice(0, wd === 1 ? 1 : 2).sort() : [];
+  return { wd, fresh, review };
+}
+const weekLetters = n => { const wk = Math.floor((n - 1) / 7); return shuffle(L26, rng("week|" + wk)); };
+
+/* ---------- questions: what is asked depends only on the day and level, so everyone gets the same mix ---------- */
+function puzzle(c, level, n) {
+  const plan = dayPlan(n), row = L => c.rows.find(r => r.L === L), has = (r, k) => String(r[k] || "").trim() !== "";
+  if (level === 3) {
+    return shuffle(plan.fresh, rng("poems|" + n)).slice(0, 4).sort().map(L => {
+      const poem = row(L).poem, r = rng(`lines|${n}|${L}`);
+      let order = shuffle([0, 1, 2, 3], r); if (order.join("") === "0123") order = [2, 0, 3, 1];
+      return { type: "poem", L, poem, order };
+    });
+  }
+  const parts = LEVELS[level].parts, qs = [];
+  [...plan.fresh.map(L => [L, 2]), ...plan.review.map(L => [L, 1])].forEach(([L, k]) => {
+    const R = row(L), pick = shuffle(parts, rng(`parts|${n}|${level}|${L}`)).filter(p => has(R, p)).slice(0, k);
+    pick.forEach(part => qs.push({ type: level === 1 ? "where" : "what", L, part }));
+  });
+  return shuffle(qs, rng(`order|${n}|${level}`));
+}
+
+/* ---------- checking typed answers (forgiving on spelling, exact on dates) ---------- */
+const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").replace(/^the /, "").trim();
+function lev(a, b) { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length]; }
+function close(g, t) { g = norm(g); t = norm(t); if (!g || !t) return false; if (g === t) return true; return lev(g, t) <= (t.length <= 4 ? 0 : t.length <= 8 ? 1 : 2); }
+const SKIP = new Set(["the", "of", "great", "elder", "younger", "and", "king", "emperor"]);
+function nameOK(given, target) {
+  return String(target).split(/[\/;]| and /).some(alt => { if (close(given, alt)) return true;
+    const parts = norm(alt).split(" ").filter(t => t.length >= 4 && !SKIP.has(t)), typed = norm(given).split(" ").filter(t => t.length >= 4 && !SKIP.has(t));
+    return parts.some(p => close(given, p) || typed.some(t => close(t, p))); });
+}
+const letters = s => String(s || "").toLowerCase().replace(/[^a-z]/g, "");
+function dateOK(given, R) {
+  const g = String(given).replace(/\b(b\.?\s?c\.?\s?e?\.?|c\.?\s?e\.?|a\.?\s?d\.?|circa|c\.)(?=\s|$)/gi, " ");
+  const d = g.replace(/\D/g, ""); if (d) return d === R.digits;
+  return letters(g) !== "" && letters(g) === letters(R.keyword);
+}
+function check(part, given, R) {
+  if (!String(given).trim()) return false;
+  if (part === "date") return dateOK(given, R);
+  if (part === "index") return close(given, R.index);
+  return nameOK(given, R[part]);
+}
+// Level 1: a fact that two letters share (Math P and Q, both 1832) counts at either letter
+const sameValue = (c, part, value, L) => { const R = c.rows.find(r => r.L === L); return R && norm(R[part]) === norm(value); };
+
+/* ---------- helpers ---------- */
+const rkey = (n, cid, lv) => `${n}|${cid}|${lv}`;
+const clock = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const sq = ok => ok ? "🟦" : "🟥";
+function playedDays() { return new Set(Object.keys(store.results).map(k => Number(k.split("|")[0]))); }
+function streak(n) {                                         // Sundays are study days: they never break a streak
+  const days = playedDays(); let s = 0, d = n;
+  if (!days.has(d)) d--;
+  while (d >= 1) { if (weekday(d) === 6) { d--; continue; } if (!days.has(d)) break; s++; d--; }
+  return s;
+}
+function earnedUp(n) {
+  const lv = store.level, c = store.course; if (!LEVELS[lv + 1] || store.upDeclined === n) return false;
+  let found = 0;
+  for (let d = n; d >= 1 && found < UP_AFTER; d--) {
+    if (weekday(d) === 6) continue;
+    const r = store.results[rkey(d, c, lv)]; if (!r || r.score / r.total < UP_SCORE) return false; found++;
+  }
+  return found === UP_AFTER;
+}
+const standalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let installEvent = null, screen = "", timers = [];
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; if (screen === "install") showInstall(); });
+const clearTimers = () => { timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; };
+
+const head = n => `<header><div class="tile" aria-hidden="true">m.o.</div><h1>m.o. daily<span>#${n} · ${DAYS[weekday(n)]}${course() ? " · " + esc(course().title) + (weekday(n) === 6 ? "" : " · L" + store.level) : ""}</span></h1>
+  ${course() ? `<button class="link" id="chg">Change</button>` : ""}</header>`;
+function bindChange() { const b = $("#chg"); if (b) b.onclick = showSetup; }
+const news = () => CONFIG.news && CONFIG.news.text ? `<p class="foot"><a href="${esc(CONFIG.news.url)}" target="_blank" rel="noopener">${esc(CONFIG.news.text)} →</a></p>` : "";
+
+/* ================= screens ================= */
+function route() {
+  clearTimers();
+  if (!COURSES.length) { app.innerHTML = `<div class="card"><h2>No courses yet</h2><p>courses.js has no course with 26 monuments.</p></div>`; return; }
+  if (!standalone() && !store.browserOk) return showInstall();
+  if (!course() || !LEVELS[store.level]) return showSetup();
+  const n = dayNumber();
+  if (weekday(n) === 6) return showStudy(n);
+  showToday(n);
+}
+
+function showInstall() {
+  screen = "install";
+  app.innerHTML = `<header><div class="tile" aria-hidden="true">m.o.</div><h1>m.o. daily<span>a memory puzzle, once a day</span></h1></header>
+    <div class="card"><h2>Put it on your home screen</h2>
+      <p>m.o. daily works like an app: one tap from your home screen, and it works offline.</p>
+      ${installEvent ? `<button class="btn" id="inst">Install</button>` : isIOS() ? `<ol>
+        <li>Tap the Share button (the square with an arrow) at the bottom of Safari.</li>
+        <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+        <li>Open m.o. from your home screen.</li></ol>` : `<ol>
+        <li>Open your browser's menu (⋮).</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Open m.o. from your home screen.</li></ol>`}
+      <p class="note">Install before your first game, so your streak starts in the app. Progress made in the browser stays in the browser.</p>
+      <p class="dim" style="margin-top:12px">Once m.o. is on your home screen, this page won't appear again.</p>
+      <button class="textlink" id="browser">Just play in the browser</button></div>`;
+  $("#browser").onclick = () => { store.browserOk = true; save(); route(); };
+  const i = $("#inst"); if (i) i.onclick = async () => { installEvent.prompt(); try { await installEvent.userChoice; } catch (e) {} installEvent = null; route(); };
+}
+
+function showSetup() {
+  screen = "setup"; clearTimers();
+  const n = dayNumber(), first = !course(), up = !first && earnedUp(n);
+  let cid = store.course || COURSES[0].id, lv = up ? store.level + 1 : (store.level || 1), moving = false;
+  const draw = () => {
+    app.innerHTML = `${head(n)}<div class="card">
+      <h2>${first ? "Choose your course" : "Do you want to change?"}</h2>
+      <p class="dim">${first ? "Everyone gets the same letters and the same kinds of question each day, answered from their own course." : "Start a different course, or change your level."}</p>
+      ${up ? `<div class="note up"><b>You've earned Level ${store.level + 1}.</b> ${UP_AFTER} days in a row at ${UP_SCORE * 100}% or better.</div>` : ""}
+      <p class="label">Course</p>
+      ${COURSES.map(c => `<button class="pill" data-c="${esc(c.id)}" aria-pressed="${c.id === cid}">${esc(c.title)}</button>`).join("")}
+      <p class="label">Level</p>
+      ${Object.entries(LEVELS).map(([k, v]) => `<button class="pill" data-l="${k}" aria-pressed="${Number(k) === lv}">Level ${k} · ${esc(v.name)}<span class="sub">${esc(v.sub)}</span></button>`).join("")}
+      <div class="row" style="margin-top:18px"><button class="btn" id="ok">${first ? "Start" : "Done"}</button>${first ? "" : `<button class="btn ghost" id="back">Cancel</button>`}</div>
+      ${first ? "" : `<p class="label">Another phone?</p><button class="textlink" id="move">Move my progress</button><div id="mv"></div>`}
+    </div>`;
+    app.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { cid = b.dataset.c; draw(); });
+    app.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { lv = Number(b.dataset.l); draw(); });
+    $("#ok").onclick = () => { if (up && lv <= store.level) store.upDeclined = n; store.course = cid; store.level = lv; save(); route(); };
+    const bk = $("#back"); if (bk) bk.onclick = () => { if (up) { store.upDeclined = n; save(); } route(); };
+    const mv = $("#move"); if (mv) mv.onclick = showMove;
+    bindChange();
+  };
+  draw();
+}
+
+function showMove() {
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, results: store.results, course: store.course, level: store.level }))));
+  $("#mv").innerHTML = `<p class="dim">Copy this code into Notes or a message. On the other phone (or in the installed app), open Change → Move my progress and paste it below.</p>
+    <textarea class="code" readonly id="cOut">${esc(code)}</textarea><button class="btn ghost" id="cCopy" style="margin-top:6px">Copy code</button>
+    <p class="dim" style="margin-top:14px">Paste a code from another phone:</p><textarea class="code" id="cIn" placeholder="paste here"></textarea>
+    <button class="btn" id="cUse" style="margin-top:6px">Restore</button><div class="toast" id="cMsg"></div>`;
+  $("#cCopy").onclick = async () => { try { await navigator.clipboard.writeText(code); $("#cMsg").textContent = "Copied."; } catch (e) { $("#cOut").select(); $("#cMsg").textContent = "Select the code and copy it."; } };
+  $("#cUse").onclick = () => {
+    try { const d = JSON.parse(decodeURIComponent(escape(atob($("#cIn").value.trim()))));
+      if (!d || d.v !== 1 || typeof d.results !== "object") throw 0;
+      Object.assign(store.results, d.results); if (d.course) store.course = d.course; if (d.level) store.level = d.level; save();
+      $("#cMsg").textContent = "Progress restored."; timers.push(setTimeout(route, 900));
+    } catch (e) { $("#cMsg").textContent = "That code didn't work. Copy the whole code and try again."; }
+  };
+}
+
+function showToday(n) {
+  screen = "today";
+  const c = course(), lv = store.level, done = store.results[rkey(n, c.id, lv)];
+  if (done) return showResult(n, done);
+  const qs = puzzle(c, lv, n), plan = dayPlan(n);
+  const what = lv === 1 ? `${qs.length} facts to place` : lv === 2 ? `${qs.length} answers to type` : `${qs.length} poems to name and order`;
+  const sat = plan.wd === 5 ? "Saturday: the whole alphabet, mixed." : plan.wd === 4 ? "Friday: the last letters of the week." : "";
+  app.innerHTML = `${head(n)}<div class="card" style="text-align:center">
+      <h2>${esc(LEVELS[lv].name)}</h2>
+      ${lv === 2 ? `<p style="font-size:28px;color:var(--red);margin:6px 0 2px;letter-spacing:4px">${plan.fresh.map(U).join(" ")}</p>${plan.review.length ? `<p class="dim">and back again: ${plan.review.map(U).join(" ")}</p>` : ""}` : ""}
+      <p class="dim">${what} · timed · one try${sat ? "<br>" + sat : ""}</p>
+      ${lv === 2 ? `<p class="dim" style="text-align:left">Dates: type the year (no need for BCE or CE) or its major-system word. Spelling can be a little off for names and index words.</p>` : ""}
+      <button class="go" id="begin">Begin</button>
+      ${streak(n) ? `<p class="dim">Streak: ${streak(n)} day${streak(n) > 1 ? "s" : ""}</p>` : ""}</div>`;
+  bindChange();
+  $("#begin").onclick = () => play(n, qs);
+}
+
+/* ---------- playing ---------- */
+function play(n, qs) {
+  screen = "play";
+  const c = course(), lv = store.level, res = [], t0 = performance.now(), row = L => c.rows.find(r => r.L === L);
+  let i = 0;
+  const frame = body => {
+    const dots = qs.map((_, k) => `<i class="${k < i ? (res[k].pts === res[k].max ? "ok" : "no") : k === i ? "now" : ""}"></i>`).join("");
+    app.innerHTML = `${head(n)}<div class="bar"><div class="dots">${dots}</div><span class="timer" id="tm">0:00</span></div><div class="card q">${body}</div>`;
+    $("#chg").style.display = "none";
+    const tick = () => { const t = $("#tm"); if (t) t.textContent = clock(performance.now() - t0); };
+    tick(); timers.push(setInterval(tick, 500));
+  };
+  const next = () => { clearTimers(); i++; i < qs.length ? draw() : finish(); };
+  const keypad = () => `<div class="keys">${L26.map(l => `<button data-l="${l}">${U(l)}</button>`).join("")}</div>`;
+  const draw = () => {
+    const q = qs[i], R = row(q.L), tq = performance.now();
+    if (q.type === "where") {
+      frame(`<div class="badge" id="badge">?</div><div class="kind">${i + 1} of ${qs.length} · ${ASK[q.part]}</div>
+        <p class="fact">${esc(R[q.part])}</p><p class="prompt" style="font-size:17px">Which letter holds this?</p>${keypad()}`);
+      app.querySelectorAll(".keys button").forEach(b => b.onclick = () => {
+        const ok = sameValue(c, q.part, R[q.part], b.dataset.l);
+        app.querySelectorAll(".keys button").forEach(x => x.disabled = true);
+        app.querySelector(`.keys [data-l="${q.L}"]`).classList.add("ok"); if (!ok) b.classList.add("no");
+        const bg = $("#badge"); bg.textContent = U(ok ? b.dataset.l : q.L); bg.classList.toggle("ok", ok);
+        res.push({ L: q.L, pts: ok ? 1 : 0, max: 1, ms: Math.round(performance.now() - tq) });
+        clearTimers(); timers.push(setTimeout(next, ok ? 800 : 1700));
+      });
+    } else if (q.type === "what") {
+      frame(`<div class="badge">${U(q.L)}</div><div class="kind">${i + 1} of ${qs.length}</div>
+        <p class="prompt">What is the ${ASK[q.part]} at ${U(q.L)}?</p>
+        ${q.part === "date" ? `<p class="help">The year, or its major-system word</p>` : ""}
+        <form id="f"><input class="ans" id="a" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Your answer">
+        <button class="btn" id="go" style="margin-top:8px">Check</button></form><div id="v"></div>`);
+      const a = $("#a"); a.focus();
+      let moved = false; const go = () => { if (!moved) { moved = true; next(); } };
+      $("#f").onsubmit = e => { e.preventDefault();
+        if ($("#go").dataset.done) return go();
+        const ok = check(q.part, a.value, R); a.readOnly = true; a.classList.add(ok ? "ok" : "no");
+        res.push({ L: q.L, pts: ok ? 1 : 0, max: 1, ms: Math.round(performance.now() - tq) });
+        const right = q.part === "date" ? `${esc(R.date)} · <i>${esc(R.keyword)}</i>` : esc(R[q.part]);
+        $("#v").innerHTML = `<p class="verdict ${ok ? "ok" : ""}"><b>${ok ? "Right." : "Not this time."}</b> ${right}</p>`;
+        $("#go").textContent = "Next"; $("#go").dataset.done = 1; $("#go").focus();
+        clearTimers(); const tk = () => { const t = $("#tm"); if (t) t.textContent = clock(performance.now() - t0); }; timers.push(setInterval(tk, 500));
+        if (ok) timers.push(setTimeout(go, 1300));
+      };
+    } else poemRound(q, tq);
+  };
+  // Level 3: name the poem's letter (5 points), then tap its lines into order (1 point per line in place)
+  const poemRound = (q, tq) => {
+    const shown = q.order.map(k => q.poem[k]);
+    frame(`<div class="badge" id="badge">?</div><div class="kind">poem ${i + 1} of ${qs.length} · 5 points</div>
+      <p class="prompt" style="font-size:17px">Which letter is this poem?</p>
+      <div class="lines">${shown.map(t => `<div class="ln" style="cursor:default">${esc(t)}</div>`).join("")}</div>${keypad()}`);
+    app.querySelectorAll(".keys button").forEach(b => b.onclick = () => {
+      const ok = b.dataset.l === q.L;
+      app.querySelectorAll(".keys button").forEach(x => x.disabled = true);
+      app.querySelector(`.keys [data-l="${q.L}"]`).classList.add("ok"); if (!ok) b.classList.add("no");
+      const bg = $("#badge"); bg.textContent = U(q.L); bg.classList.toggle("ok", ok);
+      clearTimers(); timers.push(setTimeout(() => orderLines(q, ok ? 5 : 0, tq), ok ? 700 : 1500));
+    });
+  };
+  const orderLines = (q, letterPts, tq) => {
+    const placed = [];
+    const paint = () => {
+      const shown = q.order;   // indexes into the poem, in shuffled order
+      frame(`<div class="badge ${letterPts ? "ok" : ""}">${U(q.L)}</div><div class="kind">poem ${i + 1} of ${qs.length} · ${letterPts ? "+5 for the letter" : "no points for the letter"}</div>
+        <p class="prompt" style="font-size:17px">Now tap the lines in order.</p>
+        <div class="lines">${[0, 1, 2, 3].map(s => placed[s] != null
+          ? `<button class="ln slot filled" data-s="${s}"><span class="n">${s + 1}</span>${esc(q.poem[placed[s]])}</button>`
+          : `<div class="ln slot"><span class="n">${s + 1}</span>…</div>`).join("")}</div>
+        <div class="lines" style="margin-top:16px">${shown.map(k => `<button class="ln" data-k="${k}" ${placed.includes(k) ? "disabled" : ""}>${esc(q.poem[k])}</button>`).join("")}</div>
+        <div id="v"></div>`);
+      app.querySelectorAll("button.ln[data-k]").forEach(b => b.onclick = () => { placed.push(Number(b.dataset.k)); placed.length === 4 ? done() : paint(); });
+      app.querySelectorAll("button.slot[data-s]").forEach(b => b.onclick = () => { placed.splice(Number(b.dataset.s), 1); paint(); });
+    };
+    const done = () => {
+      const pts = placed.filter((k, s) => k === s).length;
+      frame(`<div class="badge ${letterPts ? "ok" : ""}">${U(q.L)}</div><div class="kind">poem ${i + 1} of ${qs.length}</div>
+        <p class="prompt" style="font-size:17px">${pts === 4 ? "All four in order." : pts + " of 4 lines in place."}</p>
+        <div class="lines">${placed.map((k, s) => `<div class="ln slot filled ${k === s ? "ok" : "no"}"><span class="n">${s + 1}</span>${esc(q.poem[k])}</div>`).join("")}</div>
+        ${pts < 4 ? `<p class="dim" style="text-align:left;margin-top:12px">The poem:</p><div class="lines" style="font-size:15px;text-align:left;border-left:4px solid var(--red);padding-left:12px">${q.poem.map(esc).join("<br>")}</div>` : ""}
+        <button class="btn" id="nx" style="margin-top:14px">${i + 1 < qs.length ? "Next poem" : "Finish"}</button>`);
+      res.push({ L: q.L, pts: letterPts + pts, max: 9, letter: letterPts > 0, lines: placed.map((k, s) => k === s ? 1 : 0).join(""), ms: Math.round(performance.now() - tq) });
+      $("#nx").onclick = next;
+    };
+    paint();
+  };
+  const finish = () => {
+    const r = { score: res.reduce((a, x) => a + x.pts, 0), total: res.reduce((a, x) => a + x.max, 0), ms: Math.round(performance.now() - t0),
+      items: res.map(x => x.max === 9 ? [x.L, x.letter ? 1 : 0, x.lines] : [x.L, x.pts]) };
+    store.results[rkey(n, c.id, lv)] = r; save();
+    showResult(n, r, true);
+  };
+  draw();
+}
+
+/* ---------- results and sharing ---------- */
+function gridText(r) {
+  if (store.level === 3 || (r.items[0] && r.items[0].length === 3)) return r.items.map(([, l, lines]) => sq(l) + " " + lines.split("").map(x => sq(x === "1")).join("")).join("\n");
+  return r.items.map(([, ok]) => sq(ok)).join("");
+}
+function shareText(n, r) {
+  return `m.o. daily #${n}\n${course().title} · Level ${store.level}\n${gridText(r)}\n${r.score}/${r.total} · ${clock(r.ms)}\n${CONFIG.url}`;
+}
+function showResult(n, r, fresh) {
+  screen = "result";
+  const up = earnedUp(n), wd = weekday(n);
+  app.innerHTML = `${head(n)}<div class="card">
+      <p class="dim">${fresh ? "Done" : "You've played today"}</p>
+      <div class="score">${r.score} / ${r.total}</div>
+      <div class="grid" aria-label="${r.score} points of ${r.total}">${gridText(r)}</div>
+      <div class="stats"><div><b>${clock(r.ms)}</b><span>time</span></div><div><b>${streak(n)}</b><span>day streak</span></div>
+        <div><b id="next">–</b><span>${wd === 5 ? "Sunday study day" : "next puzzle"}</span></div></div>
+      <div class="row"><button class="btn" id="share">Share</button>${CONFIG.board ? `<button class="btn ghost" id="board">Post to today's board</button>` : ""}</div>
+      <div class="toast" id="toast"></div><div id="extra"></div>
+      ${up ? `<div class="note up"><b>Ready for Level ${store.level + 1}?</b> ${UP_AFTER} days in a row at ${UP_SCORE * 100}% or better.
+        <div class="row" style="margin-top:10px"><button class="btn red" id="upYes">Move up</button><button class="btn ghost" id="upNo">Not yet</button></div></div>` : ""}
+    </div>${news()}`;
+  bindChange();
+  const nx = () => { const e = $("#next"); if (e) e.textContent = untilText(msToMidnight()); };
+  nx(); timers.push(setInterval(nx, 30000));
+  const toast = t => { $("#toast").textContent = t; };
+  $("#share").onclick = async () => {
+    const text = shareText(n, r);
+    try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(text); toast("Copied. Paste it anywhere."); }
+    catch (e) { $("#extra").innerHTML = `<p class="dim" style="margin-top:10px">Copy this:</p><pre style="white-space:pre-wrap;font:inherit;font-size:14px">${esc(text)}</pre>`; }
+  };
+  const bd = $("#board"); if (bd) bd.onclick = () => {
+    const post = () => { store.boardOk = true; save();
+      try { fetch(CONFIG.board, { method: "POST", mode: "no-cors", body: JSON.stringify({ n, course: store.course, level: store.level, score: r.score, total: r.total, ms: r.ms }) }).catch(() => {}); } catch (e) {}
+      bd.disabled = true; toast("Posted."); };
+    if (store.boardOk) return post();
+    $("#extra").innerHTML = `<div class="note">Your result is added anonymously to the daily board and to Mnovum's research data. No name, no account, nothing that identifies you.
+      <div class="row" style="margin-top:10px"><button class="btn" id="bYes">Post</button><button class="btn ghost" id="bNo">Not now</button></div></div>`;
+    $("#bYes").onclick = () => { $("#extra").innerHTML = ""; post(); };
+    $("#bNo").onclick = () => { $("#extra").innerHTML = ""; };
+  };
+  if (up) { $("#upYes").onclick = () => { store.level++; save(); route(); }; $("#upNo").onclick = () => { store.upDeclined = n; save(); showResult(n, r); }; }
+}
+
+/* ---------- Sunday: study day, from this phone's own week ---------- */
+function showStudy(n) {
+  screen = "study";
+  const c = course(), monday = n - 6, seen = {};
+  for (let d = monday; d < n; d++) for (const lv of [1, 2, 3]) {
+    const r = store.results[rkey(d, c.id, lv)]; if (!r) continue;
+    r.items.forEach(it => { const L = it[0], ok = it.length === 3 ? (it[1] === 1 && it[2] === "1111") : it[1] === 1;
+      seen[L] = seen[L] === "miss" || !ok ? "miss" : "got"; });
+  }
+  const misses = L26.filter(L => seen[L] === "miss");
+  let pick = misses[0] || "a";
+  const draw = () => {
+    const R = c.rows.find(r => r.L === pick);
+    app.innerHTML = `${head(n)}<div class="card">
+      <h2>Study day</h2>
+      <p class="dim">${Object.keys(seen).length ? (misses.length ? `This week you missed something at ${misses.map(U).join(" ")}. Tap a letter to look again.` : "Nothing missed this week. Tap any letter to look again.") : "No games this week on this phone. Tap any letter to look again."}</p>
+      <div class="az">${L26.map(L => `<button data-l="${L}" class="${seen[L] || ""}" aria-pressed="${L === pick}">${U(L)}</button>`).join("")}</div>
+      <p class="dim" style="font-size:12.5px"><span style="color:var(--red)">■</span> missed this week &nbsp; <span style="color:#0090b8">■</span> all right this week</p>
+      <dl class="study"><dt>${U(pick)} is for</dt><dd style="color:var(--red);font-size:20px">${esc(U(R.index))}</dd>
+        <dt>primary figure</dt><dd>${esc(R.primary)}</dd>${R.secondary ? `<dt>secondary figure</dt><dd>${esc(R.secondary)}</dd>` : ""}
+        <dt>date</dt><dd>${esc(R.date)} · <i>${esc(R.keyword)}</i></dd><dt>relevance</dt><dd>${esc(R.relevance)}</dd><dt>gist</dt><dd>${esc(R.gist)}</dd></dl>
+      <div class="poem">${R.poem.map(esc).join("<br>")}</div>
+      <p class="dim" style="margin-top:16px">A new week of puzzles starts in ${untilText(msToMidnight())}.</p></div>${news()}`;
+    app.querySelectorAll(".az button").forEach(b => b.onclick = () => { pick = b.dataset.l; draw(); });
+    bindChange();
+  };
+  draw();
+}
+
+/* ---------- start ---------- */
+if (CONFIG.analytics) {
+  const s = document.createElement("script"); s.defer = true; s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+  s.setAttribute("data-cf-beacon", JSON.stringify({ token: CONFIG.analytics })); document.head.appendChild(s);
+}
+try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
+addEventListener("hashchange", route);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && screen !== "play") route(); });
+window.__mo = { dayPlan, puzzle, check, dayNumber, weekday };
+route();
+}
+</script>
+</body>
+</html>
