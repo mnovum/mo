@@ -1,5 +1,5 @@
 /* m.o. daily: keeps the app working offline. Change VERSION whenever you upload new files. */
-const VERSION = "mo-1";
+const VERSION = "mo-2";
 const FILES = ["./", "index.html", "courses.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

@@ -19,7 +19,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bk);color:var(--wh)}
 body{font:700 16px/1.45 var(--font);padding:env(safe-area-inset-top) 14px calc(env(safe-area-inset-bottom) + 24px);min-height:100vh;overflow-x:clip}
-button,input,textarea{font:inherit}
+button,input,textarea,select{font:inherit}
 button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 main{max-width:480px;margin:0 auto;padding-top:14px;display:flex;flex-direction:column;gap:14px}
@@ -33,14 +33,16 @@ header h1 span{color:var(--dim);font-size:13.5px;display:block}
 .card h2{font-size:24px;line-height:1.1;margin:0 0 10px}
 .card p{margin:0 0 12px}
 .dim{color:#555;font-size:14px}
-.go{display:grid;place-items:center;margin:16px auto 6px;width:150px;height:150px;border-radius:50%;border:0;background:var(--blue);color:#000;font-size:22px}
+.go{display:grid;place-items:center;margin:16px auto 6px;width:150px;height:150px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-size:22px}
 .pill{display:block;width:100%;text-align:left;border:2px solid #000;border-radius:999px;background:#fff;color:#000;padding:12px 18px;font-size:16px;min-height:48px;margin-top:10px}
 .pill[aria-pressed=true]{background:#000;color:#fff}
 .pill .sub{display:block;font-size:13px;opacity:.65}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.label{font-size:13px;color:#555;margin:26px 0 0}
-.btn{border:0;border-radius:999px;background:var(--blue);color:#000;padding:12px 22px;font-size:16px;min-height:48px}
-.btn.ghost{background:#fff;border:2px solid #000}
+.card .label{font-size:13px;color:#555;margin:26px 0 0}
+.sel{display:block;width:100%;appearance:none;-webkit-appearance:none;border:2px solid #000;border-radius:999px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23FF2B2B' stroke-width='2.5'/%3E%3C/svg%3E") no-repeat right 18px center;color:#000;padding:12px 44px 12px 18px;font-size:16px;min-height:48px;margin-top:10px}
+.sq{display:inline-block;width:22px;height:22px;border-radius:4px;margin:0 3px 3px 0;vertical-align:middle}.sq.b{background:var(--blue)}.sq.r{background:var(--red)}.gap{display:inline-block;width:10px}
+.btn{border:0;border-radius:999px;background:var(--blue);color:#fff;padding:12px 22px;font-size:16px;min-height:48px}
+.btn.ghost,.btn.red{background:var(--red);color:#fff}
 .btn.red{background:var(--red);color:#fff}
 .textlink{background:none;border:0;color:#000;text-decoration:underline;padding:10px 0;font-size:15px}
 .note{border-left:5px solid var(--blue);background:#EAF9FF;padding:12px 14px;margin:14px 0 0;border-radius:4px}
@@ -61,13 +63,13 @@ header h1 span{color:var(--dim);font-size:13.5px;display:block}
 .timer{font-variant-numeric:tabular-nums;color:var(--wh)}
 .q{text-align:center}
 .badge{width:80px;height:80px;margin:0 auto 12px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:38px}
-.badge.ok{background:var(--blue);color:#000}
+.badge.ok{background:var(--blue);color:#fff}
 .kind{font-size:13px;color:#555;margin-bottom:4px}
 .prompt{font-size:20px;line-height:1.25;margin:0 0 8px}
 .fact{font-size:20px;line-height:1.3;color:var(--red);margin:4px 0 8px}
 .keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
 .keys button{aspect-ratio:1;border-radius:50%;border:2px solid #000;background:#fff;color:#000;font-size:17px;padding:0}
-.keys button.ok{background:var(--blue);border-color:var(--blue)}
+.keys button.ok{background:var(--blue);border-color:var(--blue);color:#fff}
 .keys button.no{background:var(--red);border-color:var(--red);color:#fff}
 .keys button:disabled{cursor:default}
 .ans{display:block;width:100%;font-size:18px;color:#000;background:#fff;padding:12px 16px;border:2px solid #000;border-radius:999px;text-align:center;margin:8px 0 4px}
@@ -244,14 +246,20 @@ let installEvent = null, screen = "", timers = [];
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; if (screen === "install") showInstall(); });
 const clearTimers = () => { timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; };
 
-const head = n => `<header><div class="tile" aria-hidden="true">m.o.</div><h1>m.o. daily<span>#${n} · ${DAYS[weekday(n)]}${course() ? " · " + esc(course().title) + (weekday(n) === 6 ? "" : " · L" + store.level) : ""}</span></h1>
+let practicing = null;     // {course, level, range} while in practice mode
+const head = n => `<header><div class="tile" aria-hidden="true">m.o.</div><h1>m.o. daily<span>${practicing
+    ? `Practice · ${esc((COURSES.find(c => c.id === practicing.course) || {}).title || "")} · L${practicing.level}`
+    : `#${n} · ${DAYS[weekday(n)]}${course() ? " · " + esc(course().title) + (weekday(n) === 6 ? "" : " · L" + store.level) : ""}`}</span></h1>
   ${course() ? `<button class="link" id="chg">Change</button>` : ""}</header>`;
 function bindChange() { const b = $("#chg"); if (b) b.onclick = showSetup; }
 const news = () => CONFIG.news && CONFIG.news.text ? `<p class="foot"><a href="${esc(CONFIG.news.url)}" target="_blank" rel="noopener">${esc(CONFIG.news.text)} →</a></p>` : "";
 
+const courseSelect = (id, cid) => `<select class="sel" id="${id}" aria-label="Course">${COURSES.map(c => `<option value="${esc(c.id)}" ${c.id === cid ? "selected" : ""}>${esc(c.title)}</option>`).join("")}</select>`;
+const levelPills = lv => Object.entries(LEVELS).map(([k, v]) => `<button class="pill" data-l="${k}" aria-pressed="${Number(k) === lv}">Level ${k} · ${esc(v.name)}<span class="sub">${esc(v.sub)}</span></button>`).join("");
+
 /* ================= screens ================= */
 function route() {
-  clearTimers();
+  clearTimers(); practicing = null;
   if (!COURSES.length) { app.innerHTML = `<div class="card"><h2>No courses yet</h2><p>courses.js has no course with 26 monuments.</p></div>`; return; }
   if (!standalone() && !store.browserOk) return showInstall();
   if (!course() || !LEVELS[store.level]) return showSetup();
@@ -287,13 +295,13 @@ function showSetup() {
       <p class="dim">${first ? "Everyone gets the same letters and the same kinds of question each day, answered from their own course." : "Start a different course, or change your level."}</p>
       ${up ? `<div class="note up"><b>You've earned Level ${store.level + 1}.</b> ${UP_AFTER} days in a row at ${UP_SCORE * 100}% or better.</div>` : ""}
       <p class="label">Course</p>
-      ${COURSES.map(c => `<button class="pill" data-c="${esc(c.id)}" aria-pressed="${c.id === cid}">${esc(c.title)}</button>`).join("")}
+      ${courseSelect("cSel", cid)}
       <p class="label">Level</p>
-      ${Object.entries(LEVELS).map(([k, v]) => `<button class="pill" data-l="${k}" aria-pressed="${Number(k) === lv}">Level ${k} · ${esc(v.name)}<span class="sub">${esc(v.sub)}</span></button>`).join("")}
+      ${levelPills(lv)}
       <div class="row" style="margin-top:18px"><button class="btn" id="ok">${first ? "Start" : "Done"}</button>${first ? "" : `<button class="btn ghost" id="back">Cancel</button>`}</div>
       ${first ? "" : `<p class="label">Another phone?</p><button class="textlink" id="move">Move my progress</button><div id="mv"></div>`}
     </div>`;
-    app.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { cid = b.dataset.c; draw(); });
+    $("#cSel").onchange = e => { cid = e.target.value; };
     app.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { lv = Number(b.dataset.l); draw(); });
     $("#ok").onclick = () => { if (up && lv <= store.level) store.upDeclined = n; store.course = cid; store.level = lv; save(); route(); };
     const bk = $("#back"); if (bk) bk.onclick = () => { if (up) { store.upDeclined = n; save(); } route(); };
@@ -332,15 +340,17 @@ function showToday(n) {
       <p class="dim">${what} · timed · one try${sat ? "<br>" + sat : ""}</p>
       ${lv === 2 ? `<p class="dim" style="text-align:left">Dates: type the year (no need for BCE or CE) or its major-system word. Spelling can be a little off for names and index words.</p>` : ""}
       <button class="go" id="begin">Begin</button>
-      ${streak(n) ? `<p class="dim">Streak: ${streak(n)} day${streak(n) > 1 ? "s" : ""}</p>` : ""}</div>`;
+      ${streak(n) ? `<p class="dim">Streak: ${streak(n)} day${streak(n) > 1 ? "s" : ""}</p>` : ""}
+      <button class="btn ghost" id="prac" style="margin-top:8px">Practice</button></div>`;
   bindChange();
+  $("#prac").onclick = showPractice;
   $("#begin").onclick = () => play(n, qs);
 }
 
 /* ---------- playing ---------- */
-function play(n, qs) {
+function play(n, qs, opts = {}) {
   screen = "play";
-  const c = course(), lv = store.level, res = [], t0 = performance.now(), row = L => c.rows.find(r => r.L === L);
+  const c = opts.practice ? COURSES.find(x => x.id === practicing.course) : course(), lv = opts.practice ? practicing.level : store.level, res = [], t0 = performance.now(), row = L => c.rows.find(r => r.L === L);
   let i = 0;
   const frame = body => {
     const dots = qs.map((_, k) => `<i class="${k < i ? (res[k].pts === res[k].max ? "ok" : "no") : k === i ? "now" : ""}"></i>`).join("");
@@ -427,13 +437,87 @@ function play(n, qs) {
   const finish = () => {
     const r = { score: res.reduce((a, x) => a + x.pts, 0), total: res.reduce((a, x) => a + x.max, 0), ms: Math.round(performance.now() - t0),
       items: res.map(x => x.max === 9 ? [x.L, x.letter ? 1 : 0, x.lines] : [x.L, x.pts]) };
+    if (opts.practice) return showPracticeResult(n, r);
     store.results[rkey(n, c.id, lv)] = r; save();
     showResult(n, r, true);
   };
   draw();
 }
 
+/* ---------- practice: fresh random rounds, as many as you like; never counted in the daily score or streak ---------- */
+const RANGES = [["all", "All 26 letters"], ["a-e", "A to E"], ["f-j", "F to J"], ["k-o", "K to O"], ["p-t", "P to T"], ["u-z", "U to Z"]];
+const inRange = (L, rg) => rg === "all" || (L >= rg[0] && L <= rg[2]);
+function practicePuzzle(c, level, range) {
+  const r = rng(String(Math.random()) + Date.now()), Ls = shuffle(L26.filter(L => inRange(L, range)), r), row = L => c.rows.find(x => x.L === L);
+  if (level === 3) return Ls.slice(0, 4).sort().map(L => { let order = shuffle([0, 1, 2, 3], r); if (order.join("") === "0123") order = [2, 0, 3, 1]; return { type: "poem", L, poem: row(L).poem, order }; });
+  const parts = LEVELS[level].parts, qs = [], used = new Set();
+  for (let i = 0; qs.length < 10 && i < 300; i++) {
+    const L = Ls[i % Ls.length], R = row(L), free = parts.filter(p => String(R[p] || "").trim() && !used.has(L + p));
+    if (!free.length) continue;
+    const p = free[Math.floor(r() * free.length)]; used.add(L + p); qs.push({ type: level === 1 ? "where" : "what", L, part: p });
+  }
+  return shuffle(qs, r);
+}
+function showPractice() {
+  clearTimers(); screen = "practice";
+  const n = dayNumber(), saved = store.practice || {};
+  practicing = { course: saved.course || store.course, level: saved.level || store.level || 1, range: saved.range || "all" };
+  const draw = () => {
+    app.innerHTML = `${head(n)}<div class="card">
+      <h2>Practice</h2>
+      <p class="dim">The same exercises, with new questions every round, as often as you like. Practice doesn't count toward your daily score or your streak.</p>
+      <p class="label">Course</p>${courseSelect("pSel", practicing.course)}
+      <p class="label">Letters</p><select class="sel" id="rSel" aria-label="Letters">${RANGES.map(([v, t]) => `<option value="${v}" ${v === practicing.range ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <p class="label">Level</p>${levelPills(practicing.level)}
+      <div class="row" style="margin-top:18px"><button class="btn" id="pGo">Start</button><button class="btn ghost" id="pBack">Back to today</button></div></div>`;
+    $("#pSel").onchange = e => { practicing.course = e.target.value; draw(); };
+    $("#rSel").onchange = e => { practicing.range = e.target.value; };
+    app.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { practicing.level = Number(b.dataset.l); draw(); });
+    $("#pBack").onclick = route;
+    $("#pGo").onclick = startPractice;
+  };
+  draw();
+}
+function startPractice() {
+  store.practice = { ...practicing }; save();
+  const c = COURSES.find(x => x.id === practicing.course);
+  play(dayNumber(), practicePuzzle(c, practicing.level, practicing.range), { practice: true });
+}
+function showPracticeResult(n, r) {
+  screen = "practiceResult";
+  app.innerHTML = `${head(n)}<div class="card">
+      <p class="dim">Practice round · ${esc((RANGES.find(x => x[0] === practicing.range) || [, ""])[1])}</p>
+      <div class="score">${r.score} / ${r.total}</div>
+      <div class="grid">${gridHTML(r)}</div>
+      <div class="stats"><div><b>${clock(r.ms)}</b><span>time</span></div></div>
+      <div class="row"><button class="btn" id="again">Again</button><button class="btn" id="pChange">Change</button><button class="btn ghost" id="pToday">Today</button></div></div>`;
+  $("#again").onclick = startPractice;
+  $("#pChange").onclick = showPractice;
+  $("#pToday").onclick = route;
+}
+
 /* ---------- results and sharing ---------- */
+const isPoems = r => r.items[0] && r.items[0].length === 3;
+function gridHTML(r) {
+  const b = ok => `<span class="sq ${ok ? "b" : "r"}"></span>`;
+  if (isPoems(r)) return r.items.map(([, l, lines]) => b(l) + '<span class="gap"></span>' + lines.split("").map(x => b(x === "1")).join("")).join("<br>");
+  return r.items.map(([, ok]) => b(ok)).join("");
+}
+function shareImage(n, r, title) {        // a picture of the result in the brand's own red and blue
+  const rows = isPoems(r) ? r.items.map(([, l, lines]) => [l, null, ...lines.split("").map(x => x === "1" ? 1 : 0)])
+    : r.items.reduce((a, [, ok], i) => { if (i % 10 === 0) a.push([]); a[a.length - 1].push(ok); return a; }, []);
+  const W = 1080, S = 64, G = 12, top = 250, H = top + rows.length * (S + G) + 190;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+  x.fillStyle = "#000"; x.fillRect(0, 0, W, H);
+  const font = (px) => `bold ${px}px "Courier New","Courier Prime",Courier,monospace`;
+  x.fillStyle = "#fff"; x.font = font(64); x.fillText(`m.o. daily #${n}`, 72, 120);
+  x.fillStyle = "#9C9C9C"; x.font = font(38); x.fillText(title, 72, 182);
+  rows.forEach((row, i) => { let cx = 72; row.forEach(v => { if (v === null) { cx += S / 2; return; }
+    x.fillStyle = v ? "#00CAFF" : "#FF2B2B"; x.beginPath(); x.roundRect ? x.roundRect(cx, top + i * (S + G), S, S, 10) : x.rect(cx, top + i * (S + G), S, S); x.fill(); cx += S + G; }); });
+  x.fillStyle = "#fff"; x.font = font(48); x.fillText(`${r.score}/${r.total} · ${clock(r.ms)}`, 72, H - 100);
+  x.fillStyle = "#00CAFF"; x.font = font(32); x.fillText(CONFIG.url.replace(/^https:\/\//, ""), 72, H - 46);
+  return new Promise(res => cv.toBlob(res, "image/png"));
+}
 function gridText(r) {
   if (store.level === 3 || (r.items[0] && r.items[0].length === 3)) return r.items.map(([, l, lines]) => sq(l) + " " + lines.split("").map(x => sq(x === "1")).join("")).join("\n");
   return r.items.map(([, ok]) => sq(ok)).join("");
@@ -447,10 +531,10 @@ function showResult(n, r, fresh) {
   app.innerHTML = `${head(n)}<div class="card">
       <p class="dim">${fresh ? "Done" : "You've played today"}</p>
       <div class="score">${r.score} / ${r.total}</div>
-      <div class="grid" aria-label="${r.score} points of ${r.total}">${gridText(r)}</div>
+      <div class="grid" aria-label="${r.score} points of ${r.total}">${gridHTML(r)}</div>
       <div class="stats"><div><b>${clock(r.ms)}</b><span>time</span></div><div><b>${streak(n)}</b><span>day streak</span></div>
         <div><b id="next">–</b><span>${wd === 5 ? "Sunday study day" : "next puzzle"}</span></div></div>
-      <div class="row"><button class="btn" id="share">Share</button>${CONFIG.board ? `<button class="btn ghost" id="board">Post to today's board</button>` : ""}</div>
+      <div class="row"><button class="btn" id="share">Share</button><button class="btn ghost" id="prac">Practice</button>${CONFIG.board ? `<button class="btn" id="board">Post to today's board</button>` : ""}</div>
       <div class="toast" id="toast"></div><div id="extra"></div>
       ${up ? `<div class="note up"><b>Ready for Level ${store.level + 1}?</b> ${UP_AFTER} days in a row at ${UP_SCORE * 100}% or better.
         <div class="row" style="margin-top:10px"><button class="btn red" id="upYes">Move up</button><button class="btn ghost" id="upNo">Not yet</button></div></div>` : ""}
@@ -459,9 +543,15 @@ function showResult(n, r, fresh) {
   const nx = () => { const e = $("#next"); if (e) e.textContent = untilText(msToMidnight()); };
   nx(); timers.push(setInterval(nx, 30000));
   const toast = t => { $("#toast").textContent = t; };
+  $("#prac").onclick = showPractice;
   $("#share").onclick = async () => {
     const text = shareText(n, r);
-    try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    try {                                  // the picture in brand colours where the phone can share images, the text grid otherwise
+      const blob = await shareImage(n, r, `${course().title} · Level ${store.level}`);
+      const file = blob && new File([blob], `mo-daily-${n}.png`, { type: "image/png" });
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: `m.o. daily #${n} · ${r.score}/${r.total}\n${CONFIG.url}` }); return; }
+      if (navigator.share) { await navigator.share({ text }); return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
     try { await navigator.clipboard.writeText(text); toast("Copied. Paste it anywhere."); }
     catch (e) { $("#extra").innerHTML = `<p class="dim" style="margin-top:10px">Copy this:</p><pre style="white-space:pre-wrap;font:inherit;font-size:14px">${esc(text)}</pre>`; }
   };
@@ -500,7 +590,9 @@ function showStudy(n) {
         <dt>primary figure</dt><dd>${esc(R.primary)}</dd>${R.secondary ? `<dt>secondary figure</dt><dd>${esc(R.secondary)}</dd>` : ""}
         <dt>date</dt><dd>${esc(R.date)} · <i>${esc(R.keyword)}</i></dd><dt>relevance</dt><dd>${esc(R.relevance)}</dd><dt>gist</dt><dd>${esc(R.gist)}</dd></dl>
       <div class="poem">${R.poem.map(esc).join("<br>")}</div>
-      <p class="dim" style="margin-top:16px">A new week of puzzles starts in ${untilText(msToMidnight())}.</p></div>${news()}`;
+      <p class="dim" style="margin-top:16px">A new week of puzzles starts in ${untilText(msToMidnight())}.</p>
+      <button class="btn ghost" id="prac">Practice</button></div>${news()}`;
+    $("#prac").onclick = showPractice;
     app.querySelectorAll(".az button").forEach(b => b.onclick = () => { pick = b.dataset.l; draw(); });
     bindChange();
   };
@@ -515,7 +607,7 @@ if (CONFIG.analytics) {
 try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
 addEventListener("hashchange", route);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && screen !== "play") route(); });
-window.__mo = { dayPlan, puzzle, check, dayNumber, weekday };
+window.__mo = { dayPlan, puzzle, check, dayNumber, weekday, shareImage };
 route();
 }
 </script>
